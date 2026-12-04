@@ -18,10 +18,26 @@ jenkins:
           properties:
             - mailer:
                 emailAddress: "${NOTIFY_EMAIL}"
+        # Travel-Plan developer (Youssef). Password from jenkins/.env.
+        # JCasC re-applies it on every start: a password changed in the UI is reset.
+        - id: "Jaouhar-Yossef"
+          password: "${JENKINS_YOUSSEF_PASSWORD}"
 
+  # matrix-auth 3.3 syntax, checked against this instance's JCasC schema (TP-8).
+  # Global level: admin can do everything; Youssef can only log in (Overall/Read).
+  # His build rights are granted on the travel-plan Multibranch job itself (TP-8 step 6).
+  # Nothing is granted to anonymous or authenticated.
   authorizationStrategy:
-    loggedInUsersCanDoAnything:
-      allowAnonymousRead: false
+    projectMatrix:
+      entries:
+        - user:
+            name: "${JENKINS_ADMIN_ID}"
+            permissions:
+              - "Overall/Administer"
+        - user:
+            name: "Jaouhar-Yossef"
+            permissions:
+              - "Overall/Read"
 
   nodes:
     - permanent:
@@ -100,6 +116,26 @@ credentials:
               username: "${NEXUS_CI_USER}"
               password: "${NEXUS_CI_PASSWORD}"
               description: "Nexus ci-deployer"
+          # GitHub App for the travel-plan Multibranch job (TP-8): checkout + commit statuses.
+          # Installed on ayoubnachti/travel-plan only. Key: PKCS#8 PEM, base64 in jenkins/.env.
+          - gitHubApp:
+              id: "github-app-travel-plan"
+              description: "GitHub App travel-plan-jenkins-ayoubnachti (travel-plan repo only)"
+              appID: "${GITHUB_APP_ID}"
+              privateKey: "${decodeBase64:${GITHUB_APP_KEY_B64}}"
+          # Secret GitHub signs webhook deliveries with; checked on /github-webhook/ (TP-8)
+          - string:
+              id: "github-webhook-secret"
+              scope: SYSTEM
+              description: "GitHub App webhook secret"
+              secret: "${GITHUB_WEBHOOK_SECRET}"
+          # SonarQube token of the jenkins-ci user: Browse + Execute Analysis on
+          # travel-plan-* only (permission template "travel-plan"), expires 2027-12-04 (TP-8).
+          - string:
+              id: "sonar-travel-plan"
+              scope: GLOBAL
+              description: "SonarQube jenkins-ci token (travel-plan-* projects only)"
+              secret: "${SONAR_TRAVEL_PLAN_TOKEN}"
 
 unclassified:
   location:
@@ -109,6 +145,8 @@ unclassified:
   # GitHub webhook endpoint advertised to the hook config
   gitHubPluginConfig:
     hookUrl: "${JENKINS_URL}github-webhook/"
+    hookSecretConfigs:
+      - credentialsId: "github-webhook-secret"
 
   # Extended E-mail (emailext) — 587/TLS, authenticated. NOT 465/SSL.
   email-ext:
@@ -145,3 +183,10 @@ tool:
     installations:
       - name: "Default"
         home: "git"
+  # JDK 25 for travel-plan (TP-8). Path is on agent-backend only: use
+  # `tools { jdk 'jdk25' }` in stages on `agent { label 'backend' }`.
+  # Agents' default JAVA_HOME stays JDK 21 (buy-01).
+  jdk:
+    installations:
+      - name: "jdk25"
+        home: "/opt/java/jdk25"

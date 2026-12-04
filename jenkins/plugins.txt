@@ -1,22 +1,28 @@
-# Only the plugins this project uses, pinned to the versions tested in the sandbox
-# (Jenkins 2.580.1 LTS). Re-check and bump together when you upgrade Jenkins:
-# Manage Jenkins -> Plugins -> Installed, or read
-# JENKINS_HOME/plugins/<name>/META-INF/MANIFEST.MF (Plugin-Version).
+# Plugins for the shared CI controller (buy-01 + travel-plan), pinned.
+# Checked 2026-12-04 (TP-8) against the Jenkins 2.580.3 update center
+# (jenkins-plugin-cli --available-updates) and the security advisories up to 2026-11-25.
+# Bump together when Jenkins is upgraded. Never install or update plugins from the UI:
+# JENKINS_HOME/plugins is wiped and re-seeded from this image on upgrades (TP-8).
+# Other dependencies resolve at build time, except the security-critical ones pinned at the bottom.
 
 # Pipeline (Declarative + core)
 workflow-aggregator:608.v67378e9d3db_1
-pipeline-graph-view:1053.v9df19e6ceed2   # pipeline graph + logs (the default UI of the setup wizard)
+pipeline-graph-view:1053.v9df19e6ceed2       # pipeline graph + logs
 
-# Configuration as Code
-configuration-as-code:2132.v60435f73c18a_
+# Configuration as Code (>= 2148.v9d0c041b_a_13c: SECURITY-4429, advisory 2026-11-25)
+configuration-as-code:2153.v419360f1db_66
+
+# Authorization (no longer bundled in jenkins.war since 2.574; used by casc.yaml matrix auth)
+matrix-auth:3.3
 
 # Git / SCM / Multibranch
-git:5.10.1
-workflow-multibranch:842.v3a_b_59b_57b_e6e
-github:1.47.0                             # GitHub webhook endpoint (/github-webhook/)
+git:5.11.0
+workflow-multibranch:842.v3a_b_59b_57b_e6e   # >= 842: SECURITY-3729, advisory 2026-09-16
+github:1.48.0                                # GitHub webhook endpoint (/github-webhook/)
+github-branch-source:1988.v87ea_66346560
 
 # Credentials
-credentials:1511.v2e3cb_0008ef0
+credentials:1521.v1e4763284417
 credentials-binding:728.v902a_273b_8947
 ssh-credentials:372.va_250881b_08cd
 plain-credentials:199.v9f8e1f741799
@@ -25,14 +31,18 @@ plain-credentials:199.v9f8e1f741799
 ssh-slaves:3.1097.v868116049892
 
 # Tests + email
-junit:1431.vc0d98912a_756
+junit:1458.1460.vd53b_087eeb_2c
 email-ext:2038.v7b_8817a_499d9
 mailer:534.v1b_36f5864073
 
 # Quality-of-life used in the pipeline
-timestamper:1.30
-ws-cleanup:0.49                           # cleanWs() / workspace cleanup
+timestamper:1.31
+ws-cleanup:0.49                              # cleanWs() / workspace cleanup
 
-# SonareQube
-sonar:2.19.0
-github-branch-source:1986.v801e40614d00
+# SonarQube
+sonar:2.19.1
+
+# Security-critical dependencies, pinned on purpose (TP-8)
+script-security:1436.1438.v3dc5ef7d16f2      # >= 1436.1438: SECURITY-4278, advisory 2026-11-25
+workflow-cps:4403.4405.va_b_cdb_b_d0b_89f    # Pipeline: Groovy, >= 4403.4405: SECURITY-4152, advisory 2026-11-25
+git-client:6.7.1                             # >= 6.6.1: CVE-2026-57282, advisory 2026-06-24

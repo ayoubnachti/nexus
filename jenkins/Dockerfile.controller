@@ -1,4 +1,4 @@
-FROM jenkins/jenkins:2.580.1-lts-jdk21
+FROM jenkins/jenkins:2.580.3-lts-jdk21
 
 # No setup wizard: JCasC configures everything.
 ENV JAVA_OPTS="-Djenkins.install.runSetupWizard=false -Xmx1g"
