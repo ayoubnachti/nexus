@@ -136,6 +136,14 @@ credentials:
               scope: GLOBAL
               description: "SonarQube jenkins-ci token (travel-plan-* projects only)"
               secret: "${SONAR_TRAVEL_PLAN_TOKEN}"
+          # Secret SonarQube signs quality-gate webhooks with (HMAC-SHA256); checked by
+          # waitForQualityGate via the installation's webhookSecretId (TP-54). GLOBAL, not
+          # SYSTEM: the step looks the credential up in the job's context.
+          - string:
+              id: "sonar-webhook-secret"
+              scope: GLOBAL
+              description: "SonarQube webhook secret (travel-plan-* projects)"
+              secret: "${SONAR_WEBHOOK_SECRET}"
 
 unclassified:
   location:
@@ -177,6 +185,7 @@ unclassified:
       - name: sonarqube
         serverUrl: http://sonarqube:9000
         credentialsId: sonar-token
+        webhookSecretId: sonar-webhook-secret
 
 tool:
   git:
